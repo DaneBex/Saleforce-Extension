@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Salesforce Ticket Helper",
+  "version": "1.0.0",
+  "description": "Pre-fill Salesforce ticket forms from reusable templates. Review before saving.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Salesforce Ticket Helper"
+  },
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.lightning.force.com/*",
+    "https://*.salesforce.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.lightning.force.com/*",
+        "https://*.salesforce.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

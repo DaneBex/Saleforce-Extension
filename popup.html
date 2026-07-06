@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salesforce Ticket Helper</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      background: #f4f6f9;
+      color: #1a1a2e;
+      width: 360px;
+    }
+
+    header {
+      background: #0070d2;
+      color: white;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    header span {
+      font-size: 11px;
+      font-weight: 400;
+      opacity: 0.8;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .form-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #5a5e72;
+    }
+
+    input, select, textarea {
+      border: 1px solid #d0d5dd;
+      border-radius: 4px;
+      padding: 7px 9px;
+      font-size: 13px;
+      color: #1a1a2e;
+      background: white;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #0070d2;
+      box-shadow: 0 0 0 2px rgba(0, 112, 210, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 72px;
+      font-family: inherit;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #e2e6ea;
+      margin: 4px 0;
+    }
+
+    .btn-create {
+      background: #0070d2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s;
+      margin-top: 4px;
+    }
+
+    .btn-create:hover {
+      background: #005fb2;
+    }
+
+    .btn-create:active {
+      background: #004e95;
+    }
+
+    .notice {
+      font-size: 11px;
+      color: #6b7280;
+      text-align: center;
+      padding: 6px 16px 14px;
+      line-height: 1.5;
+    }
+
+    .status {
+      font-size: 12px;
+      text-align: center;
+      padding: 6px 16px;
+      display: none;
+      border-radius: 4px;
+      margin: 0 16px 10px;
+    }
+
+    .status.success {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status.error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    Salesforce Ticket Helper
+    <span>Opens a pre-filled ticket for your review — does not auto-submit.</span>
+  </header>
+
+  <form class="form-body" id="ticketForm" autocomplete="off">
+
+    <div class="field-group">
+      <label for="template">Template</label>
+      <select id="template" required>
+        <option value="update-start">Update Start Ticket</option>
+        <option value="uat-issue">UAT Issue Ticket</option>
+        <option value="prod-prep">Production Prep Ticket</option>
+      </select>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="row-2">
+      <div class="field-group">
+        <label for="client">Client Name *</label>
+        <input type="text" id="client" placeholder="e.g. UMiami" required />
+      </div>
+      <div class="field-group">
+        <label for="module">Module *</label>
+        <input type="text" id="module" placeholder="e.g. IRB" required />
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="field-group">
+        <label for="environment">Environment *</label>
+        <input type="text" id="environment" placeholder="e.g. Stage" required />
+      </div>
+      <div class="field-group">
+        <label for="version">Version *</label>
+        <input type="text" id="version" placeholder="e.g. 10.5.7" required />
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="updateWindow">Update Window / Date *</label>
+      <input type="text" id="updateWindow" placeholder="e.g. 2026-07-10 6:00–8:00 PM EST" required />
+    </div>
+
+    <div class="field-group">
+      <label for="owner">Owner / Assignee</label>
+      <input type="text" id="owner" placeholder="e.g. John Smith (optional)" />
+    </div>
+
+    <div class="field-group">
+      <label for="notes">Notes</label>
+      <textarea id="notes" placeholder="Any extra context for the ticket..."></textarea>
+    </div>
+
+    <button type="submit" class="btn-create">Open Ticket Draft in Salesforce</button>
+  </form>
+
+  <div class="status" id="status"></div>
+
+  <p class="notice">
+    The Salesforce form will open in a new tab.<br />
+    Review all fields, then click <strong>Save</strong> yourself.
+  </p>
+
+  <script src="popup.js"></script>
+</body>
+</html>

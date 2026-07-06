@@ -1,0 +1,29 @@
+# Chrome extension packaging artifacts
+# Chrome generates this key when you use "Pack extension" — never commit it
+*.pem
+*.crx
+*.zip
+
+# Node (if you ever add a build step or tooling)
+node_modules/
+dist/
+package-lock.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment / secrets
+.env
+.env.local
