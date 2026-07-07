@@ -42,7 +42,32 @@ function findInputByLabel(labelText) {
   return null;
 }
 
-// Fill a single field and dispatch the events Salesforce needs to register the change
+// Find a <select> element by its associated label text
+function findSelectByLabel(labelText) {
+  const labels = document.querySelectorAll("label");
+  for (const label of labels) {
+    if (label.textContent.trim().toLowerCase() === labelText.toLowerCase()) {
+      const forId = label.getAttribute("for");
+      if (forId) {
+        const el = document.getElementById(forId);
+        if (el && el.tagName === "SELECT") return el;
+      }
+      const parent = label.closest(".slds-form-element, .forcePageBlockItem, [data-field-label]");
+      if (parent) {
+        const el = parent.querySelector("select");
+        if (el) return el;
+      }
+    }
+  }
+
+  // Aria/name fallbacks for selects
+  const byAria = document.querySelector(`select[aria-label="${labelText}"], select[aria-label="${labelText} *"]`);
+  if (byAria) return byAria;
+
+  return null;
+}
+
+// Fill a single text/textarea field and dispatch the events Salesforce needs
 function fillField(el, value) {
   if (!el) return false;
 
@@ -65,6 +90,86 @@ function fillField(el, value) {
   return true;
 }
 
+// Fill a <select> dropdown by matching option text (case-insensitive, partial)
+function fillSelectDropdown(labelVariants, optionText) {
+  for (const label of labelVariants) {
+    const el = findSelectByLabel(label);
+    if (!el) continue;
+
+    const lowerTarget = optionText.toLowerCase();
+    for (const option of el.options) {
+      if (option.text.toLowerCase().includes(lowerTarget) || lowerTarget.includes(option.text.toLowerCase())) {
+        el.value = option.value;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        el.dispatchEvent(new Event("blur",   { bubbles: true }));
+        return true;
+      }
+    }
+    console.warn(`[SF Ticket Helper] Select found for "${label}" but no option matched "${optionText}"`);
+    return false;
+  }
+  return false;
+}
+
+// Fill a Salesforce lookup field (e.g. Contact Name) by typing and clicking the first match
+function fillLookupField(labelVariants, searchText) {
+  let searchInput = null;
+
+  // Find the lookup container by label, then get the text input inside it
+  for (const labelText of labelVariants) {
+    const labels = document.querySelectorAll("label");
+    for (const label of labels) {
+      if (label.textContent.trim().toLowerCase() === labelText.toLowerCase()) {
+        const parent = label.closest(".slds-form-element, .forcePageBlockItem, [data-field-label]");
+        if (parent) {
+          // Lookup inputs are inside a lightning-lookup or similar component
+          searchInput = parent.querySelector("input[type='text'], input:not([type])");
+          if (searchInput) break;
+        }
+      }
+    }
+    if (searchInput) break;
+
+    // Fallback: find by placeholder "Search <labelText>..."
+    searchInput = document.querySelector(`input[placeholder*="${labelText}"]`);
+    if (searchInput) break;
+  }
+
+  if (!searchInput) {
+    console.warn(`[SF Ticket Helper] Could not find lookup field for: ${labelVariants.join(", ")}`);
+    return false;
+  }
+
+  // Type the name to trigger the Salesforce search
+  fillField(searchInput, searchText);
+
+  // Watch for suggestion dropdown to appear, then click first matching result
+  const deadline = Date.now() + 5000;
+  const observer = new MutationObserver(() => {
+    if (Date.now() > deadline) {
+      observer.disconnect();
+      console.warn(`[SF Ticket Helper] Lookup suggestion dropdown did not appear for "${searchText}"`);
+      return;
+    }
+
+    // Salesforce renders lookup results in a listbox or dropdown list
+    const options = document.querySelectorAll(
+      "lightning-base-combobox-item, .slds-listbox__option, [role='option']"
+    );
+    for (const option of options) {
+      if (option.textContent.toLowerCase().includes(searchText.toLowerCase())) {
+        observer.disconnect();
+        option.click();
+        console.info(`[SF Ticket Helper] Lookup selected: ${option.textContent.trim()}`);
+        return;
+      }
+    }
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+  return true;
+}
+
 // ── Main fill logic ─────────────────────────────────────────────────────────
 
 function attemptFill(ticket) {
@@ -72,26 +177,38 @@ function attemptFill(ticket) {
   const subjectLabels     = ["Subject", "subject", "Case Subject", "Title"];
   const descriptionLabels = ["Description", "description", "Case Description", "Internal Comments"];
 
-  let subjectFilled     = false;
-  let descriptionFilled = false;
+  let anyFilled = false;
 
   for (const label of subjectLabels) {
     const el = findInputByLabel(label);
-    if (el) {
-      subjectFilled = fillField(el, ticket.subject);
-      if (subjectFilled) break;
-    }
+    if (el && fillField(el, ticket.subject)) { anyFilled = true; break; }
   }
 
   for (const label of descriptionLabels) {
     const el = findInputByLabel(label);
-    if (el) {
-      descriptionFilled = fillField(el, ticket.description);
-      if (descriptionFilled) break;
-    }
+    if (el && fillField(el, ticket.description)) { anyFilled = true; break; }
   }
 
-  return subjectFilled || descriptionFilled;
+  // Extra fields present only for certain ticket types (e.g. prod-backups)
+  if (ticket.supportType) {
+    const filled = fillSelectDropdown(
+      ["Support Type", "SupportType"],
+      ticket.supportType
+    );
+    if (filled) anyFilled = true;
+  }
+
+  if (ticket.clientPriority) {
+    const el = findInputByLabel("Client Priority") || findInputByLabel("ClientPriority");
+    if (el && fillField(el, ticket.clientPriority)) anyFilled = true;
+  }
+
+  if (ticket.contactName) {
+    const filled = fillLookupField(["Contact Name", "Contact"], ticket.contactName);
+    if (filled) anyFilled = true;
+  }
+
+  return anyFilled;
 }
 
 // ── Poll until the form fields appear (Salesforce is a SPA) ─────────────────

@@ -60,7 +60,24 @@ const TEMPLATES = {
         .filter((line) => line !== null)
         .join("\n"),
   },
+
+  "prod-backups": {
+    subject: ({ client }) => `[${client}] Production Backups`,
+    description: ({ selectedModules }) =>
+      `Please provide Production Backups of ${selectedModules.join(", ")} with the same Timestamps and put them on their respective Stage Servers. Let me know if there are any questions. Thank you!`,
+    supportType: "Server Maintenance/Configuration/Issue",
+    clientPriority: "1",
+  },
 };
+
+// ── Field visibility ─────────────────────────────────────────────────────────
+
+function updateFieldVisibility() {
+  const ticketType = document.getElementById("template").value;
+  const isBackups = ticketType === "prod-backups";
+  document.getElementById("fields-standard").style.display  = isBackups ? "none" : "";
+  document.getElementById("fields-prod-backups").style.display = isBackups ? "" : "none";
+}
 
 // ── UI helpers ──────────────────────────────────────────────────────────────
 
@@ -75,15 +92,22 @@ function showStatus(message, type = "success") {
 }
 
 function getFormValues() {
+  const selectedModules = Array.from(
+    document.querySelectorAll("#moduleChecks input:checked")
+  ).map((cb) => cb.value);
+
   return {
-    template:     document.getElementById("template").value,
-    client:       document.getElementById("client").value.trim(),
-    module:       document.getElementById("module").value.trim(),
-    environment:  document.getElementById("environment").value.trim(),
-    version:      document.getElementById("version").value.trim(),
-    updateWindow: document.getElementById("updateWindow").value.trim(),
-    owner:        document.getElementById("owner").value.trim(),
-    notes:        document.getElementById("notes").value.trim(),
+    template:        document.getElementById("template").value,
+    contactName:     document.getElementById("contactName").value.trim(),
+    client:          document.getElementById("client").value.trim(),
+    module:          document.getElementById("module").value.trim(),
+    environment:     document.getElementById("environment").value.trim(),
+    version:         document.getElementById("version").value.trim(),
+    updateWindow:    document.getElementById("updateWindow").value.trim(),
+    owner:           document.getElementById("owner").value.trim(),
+    notes:           document.getElementById("notes").value.trim(),
+    clientBackups:   document.getElementById("clientBackups").value.trim(),
+    selectedModules,
   };
 }
 
@@ -92,13 +116,24 @@ function getFormValues() {
 function restoreForm() {
   chrome.storage.local.get("lastFormValues", ({ lastFormValues }) => {
     if (!lastFormValues) return;
-    const fields = ["template", "client", "module", "environment", "version", "updateWindow", "owner", "notes"];
-    fields.forEach((id) => {
+
+    const textFields = ["template", "contactName", "client", "module", "environment", "version", "updateWindow", "owner", "notes", "clientBackups"];
+    textFields.forEach((id) => {
       const el = document.getElementById(id);
       if (el && lastFormValues[id] !== undefined) {
         el.value = lastFormValues[id];
       }
     });
+
+    // Restore checkbox state
+    if (Array.isArray(lastFormValues.selectedModules)) {
+      document.querySelectorAll("#moduleChecks input[type='checkbox']").forEach((cb) => {
+        cb.checked = lastFormValues.selectedModules.includes(cb.value);
+      });
+    }
+
+    // Apply field visibility after restoring the ticket type
+    updateFieldVisibility();
   });
 }
 
@@ -108,25 +143,43 @@ document.getElementById("ticketForm").addEventListener("submit", (e) => {
   e.preventDefault();
 
   const values = getFormValues();
+  const tpl = TEMPLATES[values.template];
 
-  if (!values.client || !values.module || !values.environment || !values.version || !values.updateWindow) {
-    showStatus("Please fill in all required fields.", "error");
+  if (!tpl) {
+    showStatus("Unknown ticket type selected.", "error");
     return;
   }
 
-  const tpl = TEMPLATES[values.template];
-  if (!tpl) {
-    showStatus("Unknown template selected.", "error");
-    return;
+  if (values.template === "prod-backups") {
+    if (!values.clientBackups) {
+      showStatus("Please enter a client name.", "error");
+      return;
+    }
+    if (values.selectedModules.length === 0) {
+      showStatus("Please select at least one module.", "error");
+      return;
+    }
+    // Use clientBackups as the client for prod-backups
+    values.client = values.clientBackups;
+  } else {
+    if (!values.client || !values.module || !values.environment || !values.version || !values.updateWindow) {
+      showStatus("Please fill in all required fields.", "error");
+      return;
+    }
   }
 
   const subject     = tpl.subject(values);
   const description = tpl.description(values);
 
-  const pendingTicket = { subject, description, timestamp: Date.now() };
+  const pendingTicket = {
+    subject,
+    description,
+    timestamp: Date.now(),
+    ...(tpl.supportType    && { supportType: tpl.supportType }),
+    ...(tpl.clientPriority && { clientPriority: tpl.clientPriority }),
+    ...(values.contactName && { contactName: values.contactName }),
+  };
 
-  // Save the pending ticket so content.js can read it, and also save
-  // the raw form values so we can restore them next time the popup opens.
   chrome.storage.local.set(
     { pendingTicket, lastFormValues: values },
     () => {
@@ -134,12 +187,12 @@ document.getElementById("ticketForm").addEventListener("submit", (e) => {
         showStatus("Storage error: " + chrome.runtime.lastError.message, "error");
         return;
       }
-      // Open Salesforce new-case page in a new tab
       chrome.tabs.create({ url: SALESFORCE_NEW_CASE_URL });
       showStatus("Tab opened — review and save the ticket in Salesforce.");
     }
   );
 });
 
-// Restore values when popup opens
+// Wire up ticket type change listener and restore form on open
+document.getElementById("template").addEventListener("change", updateFieldVisibility);
 restoreForm();

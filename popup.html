@@ -142,6 +142,29 @@
       color: #991b1b;
       border: 1px solid #fecaca;
     }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: #1a1a2e;
+      cursor: pointer;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+      accent-color: #0070d2;
+    }
   </style>
 </head>
 <body>
@@ -153,46 +176,79 @@
   <form class="form-body" id="ticketForm" autocomplete="off">
 
     <div class="field-group">
-      <label for="template">Template</label>
+      <label for="template">Ticket Type</label>
       <select id="template" required>
         <option value="update-start">Update Start Ticket</option>
         <option value="uat-issue">UAT Issue Ticket</option>
         <option value="prod-prep">Production Prep Ticket</option>
+        <option value="prod-backups">Production Backups</option>
       </select>
+    </div>
+
+    <div class="field-group">
+      <label for="contactName">Your Name</label>
+      <input type="text" id="contactName" placeholder="e.g. Dane Becker" />
     </div>
 
     <hr class="divider" />
 
-    <div class="row-2">
-      <div class="field-group">
-        <label for="client">Client Name *</label>
-        <input type="text" id="client" placeholder="e.g. UMiami" required />
-      </div>
-      <div class="field-group">
-        <label for="module">Module *</label>
-        <input type="text" id="module" placeholder="e.g. IRB" required />
+    <!-- Fields shown for update-start, uat-issue, prod-prep -->
+    <div id="fields-standard">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="row-2">
+          <div class="field-group">
+            <label for="client">Client Name *</label>
+            <input type="text" id="client" placeholder="e.g. UMiami" />
+          </div>
+          <div class="field-group">
+            <label for="module">Module *</label>
+            <input type="text" id="module" placeholder="e.g. IRB" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label for="environment">Environment *</label>
+            <input type="text" id="environment" placeholder="e.g. Stage" />
+          </div>
+          <div class="field-group">
+            <label for="version">Version *</label>
+            <input type="text" id="version" placeholder="e.g. 10.5.7" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="updateWindow">Update Window / Date *</label>
+          <input type="text" id="updateWindow" placeholder="e.g. 2026-07-10 6:00–8:00 PM EST" />
+        </div>
+
+        <div class="field-group">
+          <label for="owner">Owner / Assignee</label>
+          <input type="text" id="owner" placeholder="e.g. John Smith (optional)" />
+        </div>
       </div>
     </div>
 
-    <div class="row-2">
-      <div class="field-group">
-        <label for="environment">Environment *</label>
-        <input type="text" id="environment" placeholder="e.g. Stage" required />
-      </div>
-      <div class="field-group">
-        <label for="version">Version *</label>
-        <input type="text" id="version" placeholder="e.g. 10.5.7" required />
-      </div>
-    </div>
+    <!-- Fields shown only for prod-backups -->
+    <div id="fields-prod-backups" style="display:none;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="field-group">
+          <label for="clientBackups">Client Name *</label>
+          <input type="text" id="clientBackups" placeholder="e.g. UMiami" />
+        </div>
 
-    <div class="field-group">
-      <label for="updateWindow">Update Window / Date *</label>
-      <input type="text" id="updateWindow" placeholder="e.g. 2026-07-10 6:00–8:00 PM EST" required />
-    </div>
-
-    <div class="field-group">
-      <label for="owner">Owner / Assignee</label>
-      <input type="text" id="owner" placeholder="e.g. John Smith (optional)" />
+        <div class="field-group">
+          <label>Modules *</label>
+          <div class="checkbox-group" id="moduleChecks">
+            <label class="checkbox-item"><input type="checkbox" value="IRB" /> IRB</label>
+            <label class="checkbox-item"><input type="checkbox" value="IACUC" /> IACUC</label>
+            <label class="checkbox-item"><input type="checkbox" value="COI" /> COI</label>
+            <label class="checkbox-item"><input type="checkbox" value="Grants" /> Grants</label>
+            <label class="checkbox-item"><input type="checkbox" value="IBC" /> IBC</label>
+            <label class="checkbox-item"><input type="checkbox" value="Agreements" /> Agreements</label>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="field-group">
